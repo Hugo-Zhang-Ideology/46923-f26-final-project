@@ -143,11 +143,18 @@ class FeaturePreprocessor:
             ].tolist()
 
         self.transformers_ = {}
+        self.prescale_ = {}
         for col in self.transform_cols_:
             if self.transform_method == "yeo_johnson":
+                # Yeo-Johnson is not scale invariant: for |x| << 1 it is almost
+                # the identity, so tiny-unit variables (percent spreads ~1e-4,
+                # tsignsqrtdvol ~1e-7) force degenerate lambdas (e.g. -64193).
+                # Divide by the outlier-robust IQR first so every variable
+                # enters the transform on a comparable O(1) scale.
+                self.prescale_[col] = self._robust_scale(filled[col])
                 self.transformers_[col] = PowerTransformer(
-                    method="yeo-johnson", standardize=False
-                ).fit(filled[[col]])
+                    method="yeo-johnson", standardize=True
+                ).fit(filled[[col]] / self.prescale_[col])
             elif self.transform_method == "log1p":
                 if (filled[col] < 0).any():
                     raise ValueError(f"log1p requires nonnegative values; {col} has negatives")
@@ -168,6 +175,23 @@ class FeaturePreprocessor:
             "transformed": [col in self.transform_cols_ for col in self.feature_cols],
         }, index=self.feature_cols)
         return self
+
+    @staticmethod
+    def _robust_scale(values: pd.Series) -> float:
+        """Return a positive, outlier-robust scale for Yeo-Johnson pre-scaling.
+
+        Args:
+            values: One complete feature column.
+
+        Returns:
+            The interquartile range, falling back to the median absolute
+            value and then to 1.0 when the IQR is zero.
+        """
+        q1, q3 = values.quantile([0.25, 0.75])
+        for scale in (float(q3 - q1), float(values.abs().median())):
+            if np.isfinite(scale) and scale > 0:
+                return scale
+        return 1.0
 
     def _impute(self, df: pd.DataFrame, columns: Sequence[str] | None = None) -> pd.DataFrame:
         """Apply the configured imputation method to selected columns.
@@ -220,7 +244,7 @@ class FeaturePreprocessor:
             out[col] = (
                 np.log1p(out[col])
                 if transformer == "log1p"
-                else transformer.transform(out[[col]]).ravel()
+                else transformer.transform(out[[col]] / self.prescale_.get(col, 1.0)).ravel()
             )
         return out
 

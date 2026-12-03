@@ -7,6 +7,8 @@ data:
   date_col: date
   stock_col: symbol
   ivol_col: ivol_t
+  ivol_transform: log             # level | log; applied to ivol before the target is differenced
+  ivol_exclude: []                # robustness only, e.g. [[HUM, 2025-08-01], [MOS, 2025-07-24]]
   na_values: ["", "NA", "N/A", "."]
   feature_cols:
     - quotedspread_dollar_tw
@@ -55,10 +57,10 @@ preprocessing:
   transform: yeo_johnson        # none | yeo_johnson | log1p
   transform_columns: []         # ignored for transform=none; null/omit means all 40 variables
   skew_threshold: 0.01            # optional; null means do not filter transform_columns by skewness, absolute value of skewness must exceed this threshold to be transformed
-  scaler: none               # none | standard | robust
+  scaler: standard           # none | standard | robust; standard makes PCA scale-free (correlation-matrix PCA)
 
 smoothing:
-  method: lowess                   # none | rolling_mean | ewm | lowess
+  method: rolling_mean             # none | rolling_mean | ewm | lowess; lowess is two-sided (uses future rows)
   columns: []                    # ignored for method=none; omit to smooth all
   window: 5
   alpha: 0.3
@@ -103,10 +105,10 @@ factors:
 
 model:
   method: ols                    # ols | ridge | robust (Huber M-estimator)
-  covariance: normal            # OLS only: two_way_cluster | HC3 | normal
+  covariance: two_way_cluster   # OLS only: two_way_cluster | HC3 | normal
   alpha: 1.0                    # Ridge only: regularization strength
   huber_t: 1.345                # robust only: Huber transition tuning constant; smaller is more outlier-resistant
 
 visualization:
-  kde_stocks: [AAPL, AFL, AMT, BKR]
+  kde_stocks: [AAPL, AFL, CME, UAL]   # must exist in the panel (AMT/BKR are not in the data)
   kde_bw_adjust: 1.0

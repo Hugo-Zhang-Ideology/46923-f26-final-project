@@ -1,0 +1,114 @@
+name: ewm
+random_seed: 42
+output_dir: outputs
+
+data:
+  path: project_data_2026.csv
+  date_col: date
+  stock_col: symbol
+  ivol_col: ivol_t
+  ivol_transform: log             # level | log; applied to ivol before the target is differenced
+  ivol_exclude: []                # robustness only, e.g. [[HUM, 2025-08-01], [MOS, 2025-07-24]]
+  na_values: ["", "NA", "N/A", "."]
+  feature_cols:
+    - quotedspread_dollar_tw
+    - quotedspread_percent_tw
+    - effectivespread_dollar_ave
+    - effectivespread_percent_ave
+    - effectivespread_dollar_dw
+    - effectivespread_percent_dw
+    - effectivespread_dollar_sw
+    - effectivespread_percent_sw
+    - bestbiddepth_dollar_tw
+    - bestofrdepth_dollar_tw
+    - bestbiddepth_share_tw
+    - bestofrdepth_share_tw
+    - dollarpriceimpact_lr_ave
+    - percentpriceimpact_lr_ave
+    - dollarpriceimpact_lr_dw
+    - percentpriceimpact_lr_dw
+    - dollarpriceimpact_lr_sw
+    - percentpriceimpact_lr_sw
+    - dollarrealizedspread_lr_ave
+    - percentrealizedspread_lr_ave
+    - dollarrealizedspread_lr_dw
+    - percentrealizedspread_lr_dw
+    - dollarrealizedspread_lr_sw
+    - percentrealizedspread_lr_sw
+    - tsignsqrtdvol1
+    - tsignsqrtdvol2
+    - bs_ratio_num
+    - bs_ratio_vol
+    - bs_ratio_retail_num
+    - bs_ratio_retail_vol
+    - bs_ratio_inst20k_num
+    - bs_ratio_inst20k_vol
+    - bs_ratio_inst50k_num
+    - bs_ratio_inst50k_vol
+    - var_ratio1
+    - var_ratio2
+    - var_ratio3
+    - var_ratio4
+    - var_ratio5
+    - hindex
+
+preprocessing:
+  imputation: none       # none | pooled_median | by_stock_median | forward_fill
+  transform: yeo_johnson        # none | yeo_johnson | log1p
+  transform_columns: []         # ignored for transform=none; null/omit means all 40 variables
+  skew_threshold: 0.01            # optional; null means do not filter transform_columns by skewness, absolute value of skewness must exceed this threshold to be transformed
+  scaler: standard           # none | standard | robust; standard makes PCA scale-free (correlation-matrix PCA)
+
+smoothing:
+  method: ewm             # none | rolling_mean | ewm | lowess; lowess is two-sided (uses future rows)
+  columns: []                    # ignored for method=none; omit to smooth all
+  window: 5
+  alpha: 0.2
+  lowess_frac: 0.2                 # fraction of observations used locally; smaller is more local, valid range (0, 1]
+  lowess_it: 3                     # number of robust residual-based reweighting iterations
+  lowess_delta: 0.0                # x-distance for linear interpolation; 0.0 disables this shortcut
+  lowess_frac_grid: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+
+clustering:
+  method: kmeans           # hierarchical | kmeans
+  correlation: pearson           # pearson | spearman | kendall
+  dissimilarity: one_minus_abs   # one_minus_corr | one_minus_abs | one_minus_squared | angular | chord | angular_abs | chord_abs
+  linkage: average               # single | complete | average | weighted | centroid | median | ward
+  n_clusters: 3
+  random_state: 42
+
+factors:
+  method: pca                     # all methods: one 1-D factor per cluster
+  random_state: 42                # PCA randomized solver, KernelPCA, and t-SNE
+  pca_whiten: false               # PCA only: divide components by singular values
+  equal_weight_anchor: first      # equal_weight only: first | max_abs_correlation | feature name
+  kernel: rbf                     # KernelPCA only: rbf | poly | sigmoid | cosine | linear
+  gamma: null                     # KernelPCA only: kernel coefficient; null uses sklearn default
+  degree: 3                       # KernelPCA only: polynomial degree (poly kernel)
+  coef0: 1.0                      # KernelPCA only: independent kernel offset (poly/sigmoid)
+  alpha: 1.0                      # KernelPCA only: ridge regularization in the eigensolver
+  eigen_solver: auto              # KernelPCA only: auto | dense | arpack | randomized
+  remove_zero_eig: false          # KernelPCA only: drop zero-eigenvalue components
+  n_neighbors: 10                 # Isomap only: neighbors in the local graph
+  metric: minkowski               # Isomap only: distance metric for neighbors
+  p: 2                            # Isomap only: Minkowski power when metric=minkowski
+  neighbors_algorithm: auto       # Isomap only: auto | ball_tree | kd_tree | brute
+  n_jobs: null                    # Isomap only: parallel neighbor search; null uses sklearn default
+  perplexity: 30                  # t-SNE only: effective local neighborhood size
+  learning_rate: auto             # t-SNE only: optimization learning rate
+  early_exaggeration: 12.0        # t-SNE only: early-clustering multiplier
+  max_iter: 1000                  # t-SNE only: optimization iterations
+  tsne_metric: euclidean          # t-SNE only: distance metric in the embedding
+  tsne_init: pca                  # t-SNE only: pca | random initialization
+  angle: 0.5                      # t-SNE only: Barnes-Hut speed/accuracy trade-off
+  transform_neighbors: 10         # t-SNE only: KNN neighbors for approximate transform
+
+model:
+  method: ols                    # ols | ridge | robust (Huber M-estimator)
+  covariance: two_way_cluster   # OLS only: two_way_cluster | HC3 | normal
+  alpha: 1.0                    # Ridge only: regularization strength
+  huber_t: 1.345                # robust only: Huber transition tuning constant; smaller is more outlier-resistant
+
+visualization:
+  kde_stocks: [AAPL, AFL, CME, UAL]   # must exist in the panel (AMT/BKR are not in the data)
+  kde_bw_adjust: 1.0

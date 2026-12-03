@@ -1,0 +1,11 @@
+run,scaler,smoothing,clustering,factors,R2,R2_ivol_only,gain_in_sample,gain_out_of_sample,p_factor_1,p_factor_2,p_factor_3,cluster_sizes,output_dir
+ewm_a01,standard,ewm a=0.1,kmeans/one_minus_abs,pca,0.325,0.223,0.131,0.177,5e-15,0.0043,0.8,20/16/4,outputs/20261203T215749Z_ewm_a01
+equal_weight,standard,rolling_mean w=5,kmeans/one_minus_abs,equal_weight,0.33,0.223,0.137,0.134,9.4e-16,0.0043,0.03,19/17/4,outputs/20261203T215735Z_equal_weight
+rolling_w10,standard,rolling_mean w=10,kmeans/one_minus_abs,pca,0.327,0.223,0.133,0.134,2e-15,0.0054,0.43,19/17/4,outputs/20261203T215821Z_rolling_w10
+robust_scaler,robust,rolling_mean w=5,kmeans/one_minus_abs,pca,0.33,0.223,0.137,0.132,2.1e-15,0.0039,0.0077,19/17/4,outputs/20261203T215814Z_robust_scaler
+ewm,standard,ewm a=0.2,kmeans/one_minus_abs,pca,0.328,0.223,0.135,0.131,9.2e-16,0.0051,0.39,19/17/4,outputs/20261203T215742Z_ewm
+baseline,standard,rolling_mean w=5,kmeans/one_minus_abs,pca,0.33,0.223,0.137,0.123,4.7e-16,0.0047,0.18,19/17/4,outputs/20261203T215729Z_baseline
+ewm_a03,standard,ewm a=0.3,kmeans/one_minus_abs,pca,0.329,0.223,0.136,0.123,5.7e-16,0.0059,0.23,19/17/4,outputs/20261203T215756Z_ewm_a03
+no_smoothing,standard,none,kmeans/one_minus_abs,pca,0.323,0.223,0.128,0.116,9.9e-16,0.027,0.96,12/20/8,outputs/20261203T215809Z_no_smoothing
+signed_corr,standard,rolling_mean w=5,kmeans/one_minus_corr,pca,0.332,0.223,0.14,0.076,5.9e-16,0.0017,0.0029,19/8/13,outputs/20261203T215827Z_signed_corr
+hier_ward,standard,rolling_mean w=5,hierarchical/chord,pca,0.344,0.223,0.155,0.073,1.1e-15,0.0006,0.0004,16/4/20,outputs/20261203T215802Z_hier_ward

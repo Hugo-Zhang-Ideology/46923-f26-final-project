@@ -67,8 +67,52 @@ def load_and_validate(path: str | Path, cfg: dict) -> tuple[pd.DataFrame, dict]:
     return df.sort_values([stock_col, date_col]).reset_index(drop=True), report
 
 
+_IVOL_TRANSFORMS = {"level", "log"}
+
+
+def prepare_ivol(df: pd.DataFrame, cfg: dict) -> pd.Series:
+    """Return the intraday-volatility series used for both target and predictor.
+
+    The transform is applied *before* differencing, so with ``ivol_transform:
+    log`` the target is ``log ivol[t+1] - log ivol[t]`` and the day-t
+    predictor is ``log ivol[t]``. Rows listed in ``ivol_exclude`` are set to
+    NaN; ``construct_target`` then excludes both the listed day
+    (``missing_current_ivol``) and the previous day of the same stock
+    (``missing_next_ivol_or_panel_end``), because both targets contain it.
+
+    Args:
+        df: Panel with stock, date and ivol columns.
+        cfg: Data configuration. Optional keys: ``ivol_transform`` (``level``
+            default, or ``log``) and ``ivol_exclude`` (list of
+            ``[stock, date]`` pairs).
+
+    Returns:
+        Transformed ivol Series aligned to ``df.index``.
+
+    Raises:
+        ValueError: If the transform is unknown or log receives nonpositive
+            values.
+    """
+    date_col, stock_col, ivol_col = cfg["date_col"], cfg["stock_col"], cfg["ivol_col"]
+    ivol = df[ivol_col].astype(float).copy()
+    for stock, day in cfg.get("ivol_exclude") or []:
+        ivol[(df[stock_col] == stock) & (df[date_col] == pd.Timestamp(day))] = np.nan
+    transform = cfg.get("ivol_transform", "level")
+    if transform not in _IVOL_TRANSFORMS:
+        raise ValueError(f"Unknown ivol_transform: {transform}")
+    if transform == "log":
+        if (ivol <= 0).any():
+            raise ValueError("ivol_transform='log' requires strictly positive volatility")
+        ivol = np.log(ivol)
+    return ivol
+
+
 def construct_target(df: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Construct next-date changes in intraday volatility and record exclusions.
+
+    The ivol column is first replaced by :func:`prepare_ivol` (optional log
+    transform and exclusions), so the target and the day-t ivol predictor are
+    always on the same scale.
 
     Sort a copy of the input by stock and date, then build a shared calendar
     from all distinct non-missing dates in the input. Within each stock,
@@ -120,6 +164,7 @@ def construct_target(df: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, pd.Data
 
     date_col, stock_col, ivol_col = cfg["date_col"], cfg["stock_col"], cfg["ivol_col"]
     out = df.sort_values([stock_col, date_col]).copy()
+    out[ivol_col] = prepare_ivol(out, cfg)
     calendar = pd.Index(sorted(out[date_col].dropna().unique()))
     next_date = dict(zip(calendar[:-1], calendar[1:]))
 

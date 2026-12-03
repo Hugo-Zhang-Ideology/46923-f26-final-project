@@ -21,6 +21,9 @@ def save_plots(panel: pd.DataFrame, factors: pd.DataFrame, corr: pd.DataFrame, p
     plt.tight_layout(); plt.savefig(out_dir / "correlation.png", dpi=150); plt.close()
 
     stocks = cfg.get("kde_stocks") or panel[cfg["stock_col"]].drop_duplicates().head(4).tolist()
+    unknown = sorted(set(stocks) - set(panel[cfg["stock_col"]]))
+    if unknown:
+        raise ValueError(f"kde_stocks not found in the panel: {unknown}")
     plot_data = pd.concat([panel[[cfg["stock_col"], "feature_date"]], factors], axis=1)
     for col in factors.columns:
         plt.figure(figsize=(8, 5))

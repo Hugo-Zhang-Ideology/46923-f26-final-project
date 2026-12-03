@@ -10,7 +10,14 @@ from statsmodels.nonparametric.smoothers_lowess import lowess
 
 
 class FeatureSmoother:
-    """Smooth each selected feature separately within each stock."""
+    """Smooth each selected feature separately within each stock.
+
+    ``rolling_mean`` (trailing window) and ``ewm`` (``adjust=False``) use only
+    the current and earlier rows, so they are valid for predicting day t+1.
+    ``lowess`` is fitted on each stock's full series: the value at day t is a
+    weighted local regression on the nearest ``lowess_frac * n`` days on BOTH
+    sides, i.e. it uses future rows. Do not use it for the regression features.
+    """
 
     _METHODS = {"none", "rolling_mean", "ewm", "lowess"}
 
@@ -399,12 +406,12 @@ class FeatureSmoother:
         ax.plot(frac, mae, marker="o", linewidth=2, color="#2878B5", label="MAE")
         ax.fill_between(
             frac, mae_lower, mae_upper, color="#2878B5", alpha=0.18,
-            linewidth=0, label="MAE ± 1 SE",
+            linewidth=0, label="_nolegend_",
         )
         ax.plot(frac, rmse, marker="s", linewidth=2, color="#D65F5F", label="RMSE")
         ax.fill_between(
             frac, rmse_lower, rmse_upper, color="#D65F5F", alpha=0.18,
-            linewidth=0, label="RMSE ± 1 SE",
+            linewidth=0, label="_nolegend_",
         )
         best = self.best_lowess_frac_
         ax.axvline(best, color="black", linestyle="--", label=f"Best RMSE frac={best:g}")
